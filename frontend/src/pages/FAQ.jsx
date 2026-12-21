@@ -37,6 +37,11 @@ export default function FAQ() {
           PredictSol FAQ
         </h1>
 
+        <FAQItem question="Can I use PredictSol without a browser wallet?">
+          <p>Yes. Choose Connect Wallet → Connect Using Public Address and enter your Solana public address. This allows PredictSol to prepare unsigned transactions for that address; it does not prove that you own the wallet.</p>
+          <p className="mt-2">For each action, copy the unsigned Base64 transaction to a trusted signer that supports Solana legacy transactions. Review it, sign it, paste the full signed Base64 transaction, then choose Verify &amp; Broadcast. If it expires, generate a fresh transaction and sign it again. Never share your private key or recovery phrase.</p>
+        </FAQItem>
+
         <FAQItem question="How can i earn with PredictSol?">
           <ul className="mt-4 space-y-4 text-gray-700 leading-relaxed">
             <li className="flex flex-col">

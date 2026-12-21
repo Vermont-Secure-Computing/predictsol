@@ -13,7 +13,8 @@ export function getConstants() {
   if (hostname.includes("devnet")) versionName = "- Devnet";
   else if (hostname === "predictsol.com" || hostname === "www.predictsol.com") versionName = "- Latest";
 
-  const base = import.meta.env.VITE_NETWORK === "mainnet" ? mainnet : devnet;
+  const network = import.meta.env.VITE_NETWORK || import.meta.env.MODE;
+  const base = network === "mainnet" ? mainnet : devnet;
 
   const CATEGORY_OPTIONS = [
     { value: 0, label: "Other" },

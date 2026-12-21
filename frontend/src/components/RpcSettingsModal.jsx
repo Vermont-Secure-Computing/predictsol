@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
+import { Connection } from "@solana/web3.js";
+import { assertConnectionNetwork } from "../wallet/transactionValidation";
 import { getConstants } from "../constants";
 
 const RpcSettingsModal = ({ isOpen, onClose }) => {
@@ -32,16 +33,11 @@ const RpcSettingsModal = ({ isOpen, onClose }) => {
   };
 
   const testRpcConnection = async (url) => {
-    try {
-      const res = await axios.post(
-        url,
-        { jsonrpc: "2.0", id: 1, method: "getVersion" },
-        { headers: { "Content-Type": "application/json" }, timeout: 8000 }
-      );
-      return res.status === 200 && !!res.data?.result;
-    } catch {
-      return false;
-    }
+    const conn = new Connection(url, {
+      commitment: "confirmed",
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8000) }),
+    });
+    await assertConnectionNetwork(conn, constants.NETWORK);
   };
 
   const handleSave = async () => {
@@ -65,10 +61,10 @@ const RpcSettingsModal = ({ isOpen, onClose }) => {
     }
 
     setLoading(true);
-    const works = await testRpcConnection(trimmed);
-
-    if (!works) {
-      setError("Unable to connect to this RPC endpoint.");
+    try {
+      await testRpcConnection(trimmed);
+    } catch (error) {
+      setError(error?.message || "Unable to connect to this RPC endpoint.");
       setLoading(false);
       return;
     }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { usePredictSolIdentity } from "../wallet/PredictSolIdentity";
 import { Link } from "react-router-dom";
 import { FaFire } from "react-icons/fa";
 
@@ -9,7 +9,7 @@ import { getConstants } from "../constants";
 import { formatCompactNumber } from "../utils/compactNumber"
 
 export default function EventsList() {
-  const wallet = useWallet();
+  const wallet = usePredictSolIdentity();
   const { CATEGORY_OPTIONS } = getConstants();
 
   const [events, setEvents] = useState([]);

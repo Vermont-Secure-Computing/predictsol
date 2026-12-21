@@ -10,7 +10,8 @@
     "dev-devnet": "vite --mode devnet",
     "build-devnet": "vite build --mode devnet",
     "dev-mainnet": "vite --mode mainnet",
-    "build-mainnet": "vite build --mode mainnet"
+    "build-mainnet": "vite build --mode mainnet",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.1",
