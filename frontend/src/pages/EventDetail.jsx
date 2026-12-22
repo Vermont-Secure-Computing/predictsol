@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { usePredictSolIdentity } from "../wallet/PredictSolIdentity";
 import { BN } from "@coral-xyz/anchor";
 import {
   TOKEN_PROGRAM_ID,
@@ -21,7 +21,7 @@ import {
 import { getPredictProgram, getTruthProgram } from "../lib/anchorClient";
 import { getPredictReadonlyProgram, getTruthReadonlyProgram } from "../lib/anchorReadOnly";
 
-import { sendAndConfirmSafe } from "../utils/sendTx";
+import { usePrepareTransaction } from "../wallet/SigningProvider";
 import { getConstants } from "../constants";
 
 import { TradeButtons } from "../components/TradeButton";
@@ -171,7 +171,8 @@ export default function EventDetail() {
 
   const navigate = useNavigate();
   const { eventPda } = useParams();
-  const wallet = useWallet();
+  const wallet = usePredictSolIdentity();
+  const prepareTransaction = usePrepareTransaction();
 
   const [ev, setEv] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -381,41 +382,9 @@ export default function EventDetail() {
     BigInt(userToken.trueBalBase || "0") > 0n && BigInt(userToken.falseBalBase || "0") > 0n;
 
 
-  async function safeSimulate(conn, tx, label) {
-    const tries = [
-      () => conn.simulateTransaction(tx),
-      () => conn.simulateTransaction(tx, { commitment: "processed" }),
-    ];
-
-    let last;
-    for (const run of tries) {
-      try {
-        const sim = await run();
-        const err = sim?.value?.err;
-
-        if (err) {
-          const logs = sim?.value?.logs || [];
-          console.log(`[${label}] simulation logs:`, logs);
-          throw Object.assign(new Error(`Simulation failed: ${JSON.stringify(err)}`), {
-            simErr: err,
-            simLogs: logs,
-          });
-        }
-
-        return sim; 
-      } catch (e) {
-        last = e;
-        const msg = (e?.message || String(e)).toLowerCase();
-        if (!msg.includes("invalid arguments")) throw e;
-      }
-    }
-    throw last || new Error("simulateTransaction failed");
-  }
-
   async function sendAndConfirm(tx, label) {
     if (!walletConnected) throw new Error("Connect wallet to perform this action.");
-    const conn = program.provider.connection;
-    return sendAndConfirmSafe({ conn, wallet, tx, label, simulate: safeSimulate });
+    return prepareTransaction(tx, label, program.provider.connection);
   }
 
 

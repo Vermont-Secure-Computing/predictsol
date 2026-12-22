@@ -8,10 +8,10 @@ export const TRUTH_NETWORK_PROGRAM_ID = new PublicKey("jQkyaTq7X9YphoWizETjJf1c1
 export const FALLBACK_RPC_URLS = [
   localStorage.getItem("customRpcUrl") || "https://api.devnet.solana.com",
   "https://api.devnet.solana.com",
-  "https://solana-testnet.drpc.org/",
+  "https://solana-devnet.drpc.org",
 ];
 
-export const DEFAULT_RPC_URL = FALLBACK_RPC_URLS[0];//"https://devnet.helius-rpc.com/?api-key=53dd1693-43cc-4545-880e-74fa732ab766"//
+export const DEFAULT_RPC_URL = FALLBACK_RPC_URLS[0];
 
 export const NETWORK_NAME = "DevNet";
 export const SWITCH_LINK_LABEL = "Open in MainNet";

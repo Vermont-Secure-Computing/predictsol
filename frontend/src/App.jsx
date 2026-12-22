@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import WalletButton from "./wallet/WalletButton";
 
 import EventsList from "./pages/EventsList";
 import CreateEvent from "./pages/CreateEvent";
@@ -78,7 +78,7 @@ export default function App() {
 
               {/* MOBILE BUTTONS */}
               <div className="flex shrink-0 items-center gap-2 sm:hidden">
-                <WalletMultiButton />
+                <WalletButton />
 
                 {/* Hamburger */}
                 <button
@@ -233,7 +233,7 @@ export default function App() {
                 </nav>
 
                 {/* Desktop wallet */}
-                <WalletMultiButton />
+                <WalletButton />
               </div>
             </div>
 

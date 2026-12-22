@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { Connection } from "@solana/web3.js";
+import { assertConnectionNetwork } from "../wallet/transactionValidation";
 import { Link } from "react-router-dom";
 import { FaGithub } from "react-icons/fa";
 import RpcSettingsModal from "./RpcSettingsModal";
@@ -17,26 +18,14 @@ const Footer = () => {
     const stored = constants.DEFAULT_RPC_URL;
     setRpcUrl(stored);
 
-    axios
-      .post(
-        stored,
-        {
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getVersion",
-        },
-        {
-          headers: { "Content-Type": "application/json" },
-        }
-      )
-      .then((res) => {
-        if (res.status === 200 && res.data.result) {
-          setRpcStatusText("Online");
-          setIsOnline(true);
-        } else {
-          setRpcStatusText("Offline");
-          setIsOnline(false);
-        }
+    const connection = new Connection(stored, {
+      commitment: "confirmed",
+      fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8000) }),
+    });
+    assertConnectionNetwork(connection, constants.NETWORK)
+      .then(() => {
+        setRpcStatusText("Online");
+        setIsOnline(true);
       })
       .catch(() => {
         setRpcStatusText("Offline");

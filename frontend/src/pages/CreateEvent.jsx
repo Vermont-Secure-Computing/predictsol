@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { usePredictSolIdentity } from "../wallet/PredictSolIdentity";
 import { BN } from "@coral-xyz/anchor";
 import { PublicKey, SystemProgram, SYSVAR_RENT_PUBKEY, ComputeBudgetProgram, Transaction } from "@solana/web3.js";
 
@@ -25,7 +25,7 @@ import {
   findTruthVaultPda 
 } from "../lib/truthPdas";
 
-import { sendAndConfirmSafe } from "../utils/sendTx";
+import { usePrepareTransaction } from "../wallet/SigningProvider";
 import { addDays, maxDatetimeLocal } from "../utils/dateHelpers";
 import { getConstants } from "../constants";
 //import TxHint from "../components/TxHints";
@@ -38,7 +38,8 @@ export default function CreateEvent() {
     DEFAULT_REVEAL_DAYS,
     MIN_COMMIT_DAYS,
     MIN_REVEAL_DAYS } = getConstants();
-  const wallet = useWallet();
+  const wallet = usePredictSolIdentity();
+  const prepareTransaction = usePrepareTransaction();
   const nav = useNavigate();
 
   const [title, setTitle] = useState("");
@@ -60,25 +61,7 @@ export default function CreateEvent() {
   }, [wallet.publicKey, wallet.connected]);
 
   async function sendAndConfirm(tx, label) {
-    const conn = program.provider.connection;
-
-    try {
-      return await sendAndConfirmSafe({
-        conn,
-        wallet,
-        tx,
-        label,
-        simulate: (c, t) => c.simulateTransaction(t),
-      });
-    } catch (e) {
-      console.error(`[${label}] send failed:`, e);
-      console.error("message:", e?.message);
-      console.error("name:", e?.name);
-      console.error("cause:", e?.cause);
-      console.error("logs:", e?.logs);
-      console.error("data:", e?.data);
-      throw e;
-    }
+    return prepareTransaction(tx, label, program.provider.connection);
   }
 
 
@@ -189,9 +172,7 @@ export default function CreateEvent() {
       await findTruthCounterPda(creator);
 
     const truthCounterAccount =
-      await truth.account.questionCounter
-        .fetch(truthCounterPda)
-        .catch(() => null);
+      await truth.account.questionCounter.fetchNullable(truthCounterPda);
 
     const questionId = truthCounterAccount
       ? new BN(truthCounterAccount.count.toString())
