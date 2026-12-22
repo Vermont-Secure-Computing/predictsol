@@ -24,12 +24,13 @@ export function PredictSolIdentityProvider({ children }) {
     connected: !!publicKey,
     manualOnly,
     wallet: manualOnly ? null : browser.wallet,
+    sendTransaction: manualOnly ? undefined : browser.sendTransaction,
     signTransaction: manualOnly ? undefined : browser.signTransaction,
     signAllTransactions: manualOnly ? undefined : browser.signAllTransactions,
     connectPublicAddress,
     disconnectPublicAddress,
   }), [
-    publicKey, manualOnly, browser.wallet, browser.signTransaction,
+    publicKey, manualOnly, browser.wallet, browser.sendTransaction, browser.signTransaction,
     browser.signAllTransactions, connectPublicAddress, disconnectPublicAddress
   ]);
 

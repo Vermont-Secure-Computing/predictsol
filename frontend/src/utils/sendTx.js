@@ -1,5 +1,6 @@
 import { Transaction } from "@solana/web3.js";
 import { Buffer } from "buffer";
+import { isTransactionSignature } from "../wallet/transactionValidation.js";
 
 // Encode the verified fee-payer signature so even an ambiguous RPC submission
 // can be looked up, without requiring another signing prompt.
@@ -18,8 +19,34 @@ function base58(bytes) {
   return encoded;
 }
 
-export async function sendAndConfirmSafe({ conn, signed, label }) {
-  const { raw, blockhash, lastValidBlockHeight } = signed;
+export async function sendAndConfirmSafe({ conn, submission, label }) {
+  if (submission?.mode === "wallet") {
+    const { signature } = submission;
+    if (!isTransactionSignature(signature)) {
+      throw new Error("Invalid wallet transaction signature. Check wallet activity before trying again.");
+    }
+    // The wallet has already sent it. Never call sendRawTransaction here.
+    // Wallet-prepared transactions may use a different blockhash, so use
+    // signature-based confirmation rather than the original expiry tuple.
+    let confirmation;
+    try {
+      confirmation = await conn.confirmTransaction(signature, "confirmed");
+    } catch (error) {
+      return checkSignatureStatus(conn, signature, error);
+    }
+    if (confirmation?.value?.err != null) {
+      throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}. Signature: ${signature}`);
+    }
+    if (confirmation?.value?.err !== null) {
+      return checkSignatureStatus(conn, signature, new Error("Unexpected confirmation response"));
+    }
+    console.info(`[PredictSol:${label}] wallet transaction confirmed`, signature);
+    return signature;
+  }
+  if (submission?.mode !== "manual") {
+    throw new Error("Unsupported transaction submission mode.");
+  }
+  const { raw, blockhash, lastValidBlockHeight } = submission;
   const tx = Transaction.from(raw);
   if (tx.recentBlockhash !== blockhash || !tx.verifySignatures(true)) {
     throw new Error("Signed transaction or blockhash is invalid.");
@@ -49,8 +76,11 @@ export async function sendAndConfirmSafe({ conn, signed, label }) {
     console.warn(`[PredictSol:${label}] confirmation response uncertain`, error?.message);
     return checkSignatureStatus(conn, signature, error);
   }
-  if (confirmation.value.err) {
+  if (confirmation?.value?.err != null) {
     throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}. Signature: ${signature}`);
+  }
+  if (confirmation?.value?.err !== null) {
+    return checkSignatureStatus(conn, signature, new Error("Unexpected confirmation response"));
   }
   console.info(`[PredictSol:${label}] confirmed`, signature);
   return signature;

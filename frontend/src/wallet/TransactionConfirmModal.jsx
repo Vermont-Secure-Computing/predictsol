@@ -28,7 +28,7 @@ export default function TransactionConfirmModal({
   const lock = useRef(false);
   const showManual = manualRequired || manual;
 
-  async function run(fn, fallbackToManual = false, message = "Please wait…") {
+  async function run(fn, message = "Please wait…") {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -37,7 +37,6 @@ export default function TransactionConfirmModal({
     try { await fn(); }
     catch (e) {
       setError(e?.message || "Signing failed.");
-      if (fallbackToManual) setManual(true);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -78,9 +77,12 @@ export default function TransactionConfirmModal({
 
         {!manualRequired && (
           <>
+            <p className="text-xs text-gray-600">
+              Review the transaction, fees and security warnings in your wallet. Do not approve if the site or transaction is flagged.
+            </p>
             <button type="button" disabled={busy} className={primary}
-              onClick={() => run(() => onAccept("wallet"), true, "Waiting for wallet signature…")}>
-              Sign with {walletName || "Connected Wallet"}
+              onClick={() => run(() => onAccept("wallet"), "Waiting for wallet review and submission…")}>
+              Sign &amp; Send with {walletName || "Connected Wallet"}
             </button>
             <button type="button" disabled={busy} className={`w-full ${outline}`}
               onClick={() => { setManual(v => !v); setError(""); }}>
@@ -104,7 +106,7 @@ export default function TransactionConfirmModal({
               <button type="button" disabled={busy} className={outline} onClick={downloadUnsigned}>Download</button>
             </div>
             <button type="button" disabled={busy} className={`w-full ${outline}`}
-              onClick={() => run(async () => { await onRefresh(); setSigned(""); }, false, "Generating fresh transaction…")}>
+              onClick={() => run(async () => { await onRefresh(); setSigned(""); }, "Generating fresh transaction…")}>
               Generate Fresh Transaction
             </button>
             <p className="text-xs text-gray-600">Transactions expire. If refreshed, sign the newly generated transaction; previous signatures cannot be reused.</p>
@@ -112,7 +114,7 @@ export default function TransactionConfirmModal({
             <textarea id="predictsol-signed" value={signed} disabled={busy} rows={4} className={field}
               spellCheck={false} autoComplete="off" onChange={e => setSigned(e.target.value)} placeholder="Paste signed transaction" />
             <button type="button" disabled={busy || !signed.trim()} className="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold !text-white hover:bg-emerald-800 disabled:opacity-50"
-              onClick={() => run(() => onAccept("manual", signed), false, "Verifying signature…")}>Verify &amp; Broadcast</button>
+              onClick={() => run(() => onAccept("manual", signed), "Verifying signature…")}>Verify &amp; Broadcast</button>
           </div>
         )}
 

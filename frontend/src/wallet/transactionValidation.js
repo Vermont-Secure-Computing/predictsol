@@ -1,6 +1,5 @@
 import { Transaction, VersionedTransaction } from "@solana/web3.js";
 import { Buffer } from "buffer";
-import { validateWalletTransaction } from "./validateWalletTransaction.js";
 
 export const CLUSTER_GENESIS = Object.freeze({
   mainnet: "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
@@ -34,12 +33,12 @@ export function encodeUnsigned(tx) {
   return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64");
 }
 
-export function verifySignedTransaction(original, signed, mode) {
+export function verifySignedTransaction(original, signed) {
   if (!(signed instanceof Transaction)) {
     throw new Error("Expected a signed legacy Solana transaction.");
   }
-  // Round-trip the signed wire transaction to compare canonical message
-  // accounts and global permissions, not wallet-specific object flags.
+  // Manual signing: round-trip the wire transaction to compare the exact
+  // canonical message and verify every required signature.
   const canonical = Transaction.from(signed.serialize({
     requireAllSignatures: false, verifySignatures: false,
   }));
@@ -47,15 +46,25 @@ export function verifySignedTransaction(original, signed, mode) {
   const signedMessage = Buffer.from(canonical.serializeMessage());
 
   if (!originalMessage.equals(signedMessage)) {
-    if (mode !== "wallet") {
-      throw new Error("Signed transaction does not match the original transaction.");
-    }
-    validateWalletTransaction(original, canonical);
+    throw new Error("Signed transaction does not match the original transaction.");
   }
   if (!canonical.verifySignatures(true)) {
     throw new Error("Missing or invalid required signatures.");
   }
   return canonical.serialize({ requireAllSignatures: true, verifySignatures: true });
+}
+
+// Solana transaction IDs are Base58-encoded 64-byte signatures. Check the
+// syntax and decoded length without adding another package dependency.
+export function isTransactionSignature(signature) {
+  if (typeof signature !== "string" ||
+      !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) return false;
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let value = 0n;
+  for (const char of signature) value = value * 58n + BigInt(alphabet.indexOf(char));
+  const leadingZeroes = signature.match(/^1*/)[0].length;
+  const valueLength = value === 0n ? 0 : Math.ceil(value.toString(16).length / 2);
+  return leadingZeroes + valueLength === 64;
 }
 
 export async function simulateUnsigned(connection, tx, action) {

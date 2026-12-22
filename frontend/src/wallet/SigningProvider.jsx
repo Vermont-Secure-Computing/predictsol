@@ -14,8 +14,8 @@ export function SigningProvider({ children }) {
     if (lock.current) throw new Error("Another transaction is already in progress.");
     lock.current = true;
     try {
-      const signed = await signer.prepare(tx, action, connection);
-      return await sendAndConfirmSafe({ conn: connection, signed, label: action });
+      const submission = await signer.prepare(tx, action, connection);
+      return await sendAndConfirmSafe({ conn: connection, submission, label: action });
     } finally {
       lock.current = false;
     }
@@ -24,7 +24,7 @@ export function SigningProvider({ children }) {
     <SigningContext.Provider value={send}>
       {children}
       {signer.request && <TransactionConfirmModal request={signer.request}
-        manualRequired={identity.manualOnly || !identity.signTransaction}
+        manualRequired={identity.manualOnly || !identity.sendTransaction}
         walletName={identity.wallet?.adapter?.name}
         onAccept={signer.accept} onRefresh={signer.refresh} onCancel={signer.cancel} />}
     </SigningContext.Provider>
